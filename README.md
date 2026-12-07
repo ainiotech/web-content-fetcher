@@ -15,10 +15,12 @@
 
 Web Content Fetcher 是一个轻量级的网页正文提取工具，能够自动将任意网页转换为干净的 Markdown 格式，保留标题、链接、图片和列表结构。
 
+本版由 ainiotech 维护，在石臻说AI（shirenchuang）的网页提取工具基础上，增加了微信公众号合集目录、图片消息解析和按原序号导出 TXT。[上游项目](https://github.com/shirenchuang/web-content-fetcher)
+
 **核心优势：**
 - Scrapling 优先提取，内置 fast / stealth 双模式，自动降级
 - Jina Reader 作为二级备选
-- 完美支持微信公众号、掘金、CSDN 等国内平台
+- 支持微信公众号、掘金、CSDN 等国内平台；公众号需要可读取的正文
 - 返回标准 Markdown 格式，便于后续处理
 - 零配置，开箱即用
 
@@ -26,27 +28,21 @@ Web Content Fetcher 是一个轻量级的网页正文提取工具，能够自动
 
 ## 安装
 
-### 方式一：一键安装（推荐）
-
-访问 [skills.sh](https://skills.sh/shirenchuang/web-content-fetcher/web-content-fetcher) 页面，按提示一键安装。
-
-### 方式二：命令行安装
+### 使用 Skills CLI 安装增强版
 
 ```bash
-npx skills add https://github.com/shirenchuang/web-content-fetcher --skill web-content-fetcher
+npx skills add https://github.com/ainiotech/web-content-fetcher --skill web-content-fetcher
 ```
 
-### 方式三：手动安装
+### 手动安装到 Claude Code
 
 ```bash
-# Clone
-git clone https://github.com/shirenchuang/web-content-fetcher.git
-
-# Copy to Claude Code skills directory
-cp -r web-content-fetcher ~/.claude/skills/
+git clone https://github.com/ainiotech/web-content-fetcher.git "$HOME/.claude/skills/web-content-fetcher"
 ```
 
 ### 安装 Python 依赖
+
+公众号合集和 TXT 导出只用 Python 标准库。使用通用网页转 Markdown 功能时，再安装以下依赖。
 
 ```bash
 pip install scrapling html2text
@@ -57,6 +53,21 @@ pip install scrapling html2text
 ---
 
 ## 使用方式
+
+### 公众号合集和知识库 TXT
+
+从技能目录运行。此入口只使用 Python 标准库。
+
+```bash
+python scripts/wx_album.py probe "<文章链接>"
+python scripts/wx_album.py album "<合集链接>" --show 10
+python scripts/wx_album.py fetch "<合集链接>" -o "我的资料库" --reverse --limit 3
+python scripts/wx_album.py fetch "<单篇文章链接>" -o "我的资料库"
+```
+
+只想看目录时用 `album`。导出时，每篇 TXT 带出处和原位置，图片在正文中标为 `[图片]`。目录中的原序号与本次选择的下载顺序独立。若 28 篇中倒序取 3 篇，文件编号为 028、027、026。碰到微信验证时，查看命令返回的中断位置和已经落盘的文件。
+
+手上有保存的文章 HTML 时，`probe --html "文章.html"` 可以离线找合集，`fetch "<原文链接>" --html "文章.html" -o "我的资料库"` 可以离线导出。
 
 ### 在 Claude Code 中使用
 
@@ -73,8 +84,8 @@ Extract the content from https://openai.com/blog/gpt-4o
 # 基础用法（自动选择 fast 或 stealth 模式）
 python3 scripts/fetch.py https://sspai.com/post/73145
 
-# 强制 stealth 模式（用于 JS 渲染页面）
-python3 scripts/fetch.py https://mp.weixin.qq.com/s/xxx --stealth
+# 读取公众号文章，验证页会返回错误
+python scripts/fetch.py https://mp.weixin.qq.com/s/xxx
 
 # 限制输出字符数（默认 30000）
 python3 scripts/fetch.py https://example.com/article 15000
@@ -114,7 +125,7 @@ URL 输入
 
 | 域名 | 模式 | 说明 |
 |------|------|------|
-| `mp.weixin.qq.com` | `--stealth` | JS 渲染内容 |
+| `mp.weixin.qq.com/s`、`/s/...` | fast | 优先读取文章区，验证页或缺少正文时说明原因 |
 | `zhuanlan.zhihu.com` | `--stealth` | 反爬 + JS |
 | `juejin.cn` | `--stealth` | JS 渲染 SPA |
 | `sspai.com` | fast | 静态 HTML |
@@ -129,7 +140,7 @@ URL 输入
 
 | 平台 | 模式 | 状态 | 说明 |
 |------|------|:----:|------|
-| 微信公众号 (mp.weixin.qq.com) | fast | ✅ | 正文完整提取 |
+| 微信公众号 (mp.weixin.qq.com) | fast | 需可读正文 | 保留文章区内的短文。验证页和仅含页脚的页面会返回错误 |
 | 掘金 (juejin.cn) | stealth (auto) | ✅ | 自动降级到 stealth |
 | CSDN (blog.csdn.net) | fast | ✅ | 正文精准提取 |
 | 少数派 (sspai.com) | fast | ✅ | article 选择器命中 |
@@ -211,4 +222,4 @@ AI科技博主 · 10+年大厂AI提效专家
 
 ## License
 
-MIT
+本项目按 MIT 许可证发布。[完整许可文本](LICENSE)
